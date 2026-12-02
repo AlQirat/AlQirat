@@ -5,6 +5,7 @@ import SmartImage from "./SmartImage";
 import Reveal from "./Reveal";
 import { getProductPath } from "@/lib/productCatalog";
 import { useCart } from "./CartProvider";
+import { comboOnlyProductHref, isComboOnlyProduct } from "@/lib/collections";
 import { getWishlistKey, useWishlist } from "./WishlistProvider";
 import { useStorefrontCatalog } from "./useStorefrontData";
 import PriceDisplay from "./PriceDisplay";
@@ -67,8 +68,8 @@ export default function WishlistPage() {
                       <a href={getProductPath(product)} className="transition hover:text-gold-dark">{product.name}</a>
                     </h2>
                     <PriceDisplay price={product.price} compareAtPrice={product.compareAtPrice} className="mt-2" priceClassName="text-xl font-bold" mrpClassName="text-[10px] font-medium text-stone-400" />
-                    <button type="button" onClick={() => addItem(product, 1)} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-ink py-2.5 text-xs font-semibold text-white transition hover:bg-gradient-to-b hover:from-gold-light hover:to-gold hover:text-ink">
-                      <ShoppingCart size={14} /> Add to Cart
+                    <button type="button" onClick={() => (isComboOnlyProduct(product) ? window.location.assign(comboOnlyProductHref(product)) : addItem(product, 1))} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-ink py-2.5 text-xs font-semibold text-white transition hover:bg-gradient-to-b hover:from-gold-light hover:to-gold hover:text-ink">
+                      <ShoppingCart size={14} /> {isComboOnlyProduct(product) ? "Add to Attar Combo" : "Add to Cart"}
                     </button>
                   </div>
                 </article>

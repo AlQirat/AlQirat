@@ -2,20 +2,13 @@ import { NextResponse } from "next/server";
 import { createAdminCatalogClient, isAuthorizedAdminRequest } from "@/lib/adminCatalog";
 import { requireSameOrigin, scentError, scentHeaders } from "@/lib/customPerfumeServer";
 import { ScentValidationError } from "@/lib/customPerfume.mjs";
+import { validateAdminImageUrl } from "@/lib/adminImageUrl";
 
 export const dynamic = "force-dynamic";
 
-// Only ImageKit uploads (made through the signed admin flow) or bundled /images/ files are accepted.
 function validateHomepageImage(value) {
-  if (typeof value !== "string") throw new ScentValidationError("Homepage image must be a URL.");
-  const url = value.trim();
-  if (url === "") return "";
-  if (url.length > 2000) throw new ScentValidationError("Homepage image URL is too long.");
-  if (url.startsWith("/images/") && !url.includes("..") && !url.includes("//")) return url;
-  let parsed;
-  try { parsed = new URL(url); } catch { throw new ScentValidationError("Homepage image must be a valid URL."); }
-  if (parsed.protocol !== "https:" || parsed.hostname !== "ik.imagekit.io") throw new ScentValidationError("Homepage image must be uploaded through the dashboard.");
-  return parsed.toString();
+  try { return validateAdminImageUrl(value, "Homepage image"); }
+  catch (error) { throw new ScentValidationError(error.message); }
 }
 
 export async function PUT(request) {

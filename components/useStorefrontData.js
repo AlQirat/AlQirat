@@ -112,6 +112,12 @@ export function useStorefrontContent(initialValue = emptyContent) {
   return useLiveEndpoint("/api/storefront/content", initialValue);
 }
 
-export function useStorefrontComboOffer(initialValue = emptyComboOffer) {
-  return useLiveEndpoint("/api/storefront/combo", initialValue);
+// Every active attar combo (one per size), each with its attars: { offers: [...] }.
+export function useStorefrontAttarOffers(initialOffers = []) {
+  return useLiveEndpoint("/api/storefront/combo?collection=attar", { offers: initialOffers });
+}
+
+// `slug` is "choose-any-3" (perfume combo, the default) or "attar-combo".
+export function useStorefrontComboOffer(initialValue = emptyComboOffer, slug = "") {
+  return useLiveEndpoint(slug ? `/api/storefront/combo?slug=${encodeURIComponent(slug)}` : "/api/storefront/combo", initialValue);
 }

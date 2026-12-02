@@ -21,7 +21,8 @@ import SmartImage from "./SmartImage";
 import Reveal from "./Reveal";
 import { getProductPath } from "@/lib/productCatalog";
 import { useCart } from "./CartProvider";
-import { useStorefrontCatalog, useStorefrontComboOffer } from "./useStorefrontData";
+import { comboOnlyProductHref, isComboOnlyProduct } from "@/lib/collections";
+import { useStorefrontAttarOffers, useStorefrontCatalog, useStorefrontComboOffer } from "./useStorefrontData";
 import { readComboDraft, writeComboDraft } from "@/lib/comboPricing";
 import ProductGallery from "./ProductGallery";
 import ProductReviews from "./ProductReviews";
@@ -49,6 +50,7 @@ function getDescription(product) {
     Attar: "A traditional concentrated perfume oil, made to be worn close to the skin.",
     "Gift Sets": "A considered gift set from Al Qirat, presented for someone special.",
     "Special Editions": "An exclusive Al Qirat edition for true connoisseurs.",
+    "Best Selling Fragrance": "A customer favourite from Al Qirat, loved for its lasting character.",
     "Combo Collection": "Crafted with long-lasting luxury fragrance oils for your custom Al Qirat combo set.",
   };
 
@@ -66,6 +68,7 @@ export default function ProductDetails({
   product: initialProduct,
   initialCatalog,
   initialComboOffer = null,
+  initialAttarOffers = [],
   fromCombos = false,
 }) {
   const router = useRouter();
@@ -73,8 +76,14 @@ export default function ProductDetails({
   const { products: liveProducts, error: catalogError } = useStorefrontCatalog(initialCatalog);
   const { data: comboData } = useStorefrontComboOffer({ offer: initialComboOffer });
   const comboOffer = comboData?.offer || initialComboOffer;
+  const { data: attarData } = useStorefrontAttarOffers(initialAttarOffers);
+  const attarOffers = attarData?.offers?.length ? attarData.offers : initialAttarOffers;
 
   const product = liveProducts.find((item) => item.slug === initialProduct.slug) || initialProduct;
+  // Attars are never sold singly: this page sends the customer to the attar combo builder.
+  const isAttar = isComboOnlyProduct(product);
+  // The attar combos (one per size) this attar can be chosen in.
+  const attarProductOffers = isAttar ? attarOffers.filter((offer) => offer.products?.some((item) => item.slug === product.slug)) : [];
   const isComboMode = Boolean(fromCombos || product.showInShop === false);
 
   const similarProducts = isComboMode && comboOffer?.products?.length
@@ -106,7 +115,8 @@ export default function ProductDetails({
   const [added, setAdded] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState(null);
 
-  const variants = !isComboMode ? product.variants || [] : [];
+  // Attars are sold as one standard bottle inside the combo, so size options are not offered for them.
+  const variants = !isComboMode && !isAttar ? product.variants || [] : [];
   const hasVariants = variants.length > 0;
   const comboUnitPrice = Number(comboOffer?.default_unit_price ?? product.price ?? 180);
   const displayPrice = isComboMode
@@ -262,12 +272,28 @@ export default function ProductDetails({
                 </div>
               )}
 
-              <PriceDisplay price={displayPrice} compareAtPrice={displayCompareAtPrice} showMrpAfterPrice className="mt-7" priceClassName="text-4xl font-bold" mrpClassName="text-lg font-medium text-stone-400" />
-              <p className="mt-1 text-sm text-stone-500">
-                {isComboMode && comboOffer
-                  ? `Eligible for "${comboOffer.title}" (${comboOffer.bundle_quantity} bottles for ₹${comboOffer.combo_price}) · Inclusive of all taxes`
-                  : "Inclusive of all taxes"}
-              </p>
+              {isAttar && attarProductOffers.length > 0 ? (
+                <div className="mt-7 space-y-3">
+                  {attarProductOffers.map((offer) => (
+                    <p key={offer.slug} className="text-4xl font-bold">
+                      ₹{Number(offer.combo_price).toLocaleString("en-IN")}
+                      <span className="ml-2 text-lg font-medium text-stone-500">for any {offer.bundle_quantity} attars{offer.size_label ? ` · ${offer.size_label}` : ""}</span>
+                    </p>
+                  ))}
+                  <p className="text-sm text-stone-500">Sold only as a combo set. Mix and match any attars you like · Inclusive of all taxes</p>
+                </div>
+              ) : isAttar ? (
+                <p className="mt-7 text-sm font-semibold text-stone-500">This attar is part of our attar combos and is not available right now.</p>
+              ) : (
+                <>
+                  <PriceDisplay price={displayPrice} compareAtPrice={displayCompareAtPrice} showMrpAfterPrice className="mt-7" priceClassName="text-4xl font-bold" mrpClassName="text-lg font-medium text-stone-400" />
+                  <p className="mt-1 text-sm text-stone-500">
+                    {isComboMode && comboOffer
+                      ? `Eligible for "${comboOffer.title}" (${comboOffer.bundle_quantity} bottles for ₹${comboOffer.combo_price}) · Inclusive of all taxes`
+                      : "Inclusive of all taxes"}
+                  </p>
+                </>
+              )}
 
               <div className="mt-7 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[140px_minmax(0,1fr)_minmax(0,1fr)]">
                 <p className="text-sm font-semibold uppercase tracking-wide text-stone-600 sm:hidden">Quantity</p>
@@ -291,7 +317,14 @@ export default function ProductDetails({
                   </button>
                 </div>
 
-                {isComboMode ? (
+                {isAttar ? (
+                  <a
+                    href={comboOnlyProductHref(product, quantity)}
+                    className="col-span-2 flex h-[52px] min-h-[52px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-white transition duration-300 hover:bg-forest sm:col-span-2"
+                  >
+                    <Gift size={18} /> Add to Attar Combo
+                  </a>
+                ) : isComboMode ? (
                   <>
                     <button
                       type="button"

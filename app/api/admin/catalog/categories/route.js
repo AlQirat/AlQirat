@@ -22,7 +22,7 @@ export async function GET(request) {
 
   // A category that redirects to a collection page (/attars, /gift-sets ...) or /combos has no products of its
   // own, so its count is that page's product count instead.
-  const collectionByPath = new Map(Object.entries(COLLECTIONS).map(([key, info]) => [info.path, key]));
+  const collectionByPath = new Map(Object.entries(COLLECTIONS).flatMap(([key, info]) => [info.path, ...(info.legacyPaths || [])].map((path) => [path, key])));
   function countProducts(category) {
     const target = category.redirect_url?.split(/[?#]/)[0].replace(/\/+$/, "");
     const collectionKey = target && collectionByPath.get(target);

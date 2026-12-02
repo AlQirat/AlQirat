@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createProductSlug } from "@/lib/productCatalog";
 import { calculateComboPricing, mergeComboSelections } from "@/lib/comboPricing";
-import { useStorefrontCatalog, useStorefrontComboOffer } from "./useStorefrontData";
+import { ATTAR_COMBO_PATH, isComboOnlyProduct } from "@/lib/collections";
+import { useStorefrontAttarOffers, useStorefrontCatalog, useStorefrontComboOffer } from "./useStorefrontData";
 
 const STORAGE_KEY = "al_qirat_cart";
 const CartContext = createContext(null);
@@ -26,11 +27,21 @@ function normalizeCartItem(product, quantity) {
 
 function normalizeComboCartItem(offer, selections) {
   const pricing = calculateComboPricing(offer, selections);
+  const bundleQuantity = Math.max(1, Number(offer.bundle_quantity) || 1);
   return {
     kind: "combo",
     slug: `combo-${offer.id}`,
     offerId: offer.id,
     offerSlug: offer.slug,
+    // Where the customer edits this combo, and whether only complete sets can be ordered (attars: 3, 6, 9...).
+    editHref: offer.collection === "attar"
+      ? `${ATTAR_COMBO_PATH}${offer.size_label ? `?size=${encodeURIComponent(offer.size_label)}` : ""}`
+      : "/combos",
+    sizeLabel: offer.size_label || "",
+    bundleQuantity,
+    incompleteBy: offer.require_full_sets && pricing.totalQuantity % bundleQuantity !== 0
+      ? bundleQuantity - (pricing.totalQuantity % bundleQuantity)
+      : 0,
     name: offer.name || offer.title,
     src: offer.banner_image_url,
     quantity: 1,
@@ -59,6 +70,7 @@ function persistCart(items) {
 export function CartProvider({ children }) {
   const { products: catalogProducts, error: catalogError } = useStorefrontCatalog();
   const { data: comboData } = useStorefrontComboOffer();
+  const { data: attarData } = useStorefrontAttarOffers();
   const [items, setItems] = useState([]);
   const itemsRef = useRef([]);
   const [loaded, setLoaded] = useState(false);
@@ -77,15 +89,21 @@ export function CartProvider({ children }) {
     }
   }, []);
 
+  const findOffer = useCallback(
+    (offerId) => [comboData.offer, ...(attarData.offers || [])].find((offer) => offer && offer.id === offerId) || null,
+    [comboData.offer, attarData.offers],
+  );
+
   useEffect(() => {
     if (!loaded || !catalogProducts.length) return;
     const currentItems = itemsRef.current;
     const nextItems = currentItems.map((item) => {
       if (item.kind === "combo") {
-        if (!comboData.offer || comboData.offer.id !== item.offerId) return item;
-        const eligibleIds = new Set(comboData.offer.products.map((product) => String(product.product_id || product.id)));
+        const offer = findOffer(item.offerId);
+        if (!offer) return item;
+        const eligibleIds = new Set(offer.products.map((product) => String(product.product_id || product.id)));
         const stale = item.selections.some((selection) => !eligibleIds.has(String(selection.product_id)));
-        const refreshed = normalizeComboCartItem(comboData.offer, item.selections);
+        const refreshed = normalizeComboCartItem(offer, item.selections);
         return { ...refreshed, stale };
       }
         const itemProductSlug = item.productSlug || item.slug.replace(/-(6ml|12ml)$/, "");
@@ -95,6 +113,8 @@ export function CartProvider({ children }) {
 
         // A temporary catalog/API mismatch must never erase a customer's cart.
         if (!product) return item;
+        // Attars can only be bought through the attar combo; drop any single attar saved in an old cart.
+        if (isComboOnlyProduct(product)) return null;
 
         const variant = item.variant
           ? product.variants?.find((candidate) => candidate.size === item.variant.size)
@@ -113,16 +133,18 @@ export function CartProvider({ children }) {
           src: product.src,
           quantity,
         };
-    });
+    }).filter(Boolean);
 
     if (JSON.stringify(nextItems) !== JSON.stringify(currentItems)) {
       itemsRef.current = nextItems;
       persistCart(nextItems);
       setItems(nextItems);
     }
-  }, [catalogProducts, comboData.offer, loaded]);
+  }, [catalogProducts, findOffer, loaded]);
 
   const addItem = useCallback((product, quantity = 1) => {
+    // Attars are combo-only: callers send the customer to the attar combo instead.
+    if (isComboOnlyProduct(product)) return;
     const nextItem = normalizeCartItem(product, quantity);
     const currentItems = itemsRef.current;
     const existing = currentItems.find((item) => item.slug === nextItem.slug);
@@ -156,9 +178,9 @@ export function CartProvider({ children }) {
   }, []);
 
   const updateComboSelection = useCallback((slug, productId, quantity) => {
-    const offer = comboData.offer;
     const currentItems = itemsRef.current;
     const item = currentItems.find((candidate) => candidate.kind === "combo" && candidate.slug === slug);
+    const offer = item ? findOffer(item.offerId) : null;
     const product = offer?.products?.find((candidate) => String(candidate.product_id || candidate.id) === String(productId));
     if (!offer || !item || !product) return;
 
@@ -184,7 +206,7 @@ export function CartProvider({ children }) {
     itemsRef.current = nextItems;
     persistCart(nextItems);
     setItems(nextItems);
-  }, [comboData.offer]);
+  }, [findOffer]);
 
   const updateQuantity = useCallback((slug, quantity) => {
     const nextItems = itemsRef.current

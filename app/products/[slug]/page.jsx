@@ -4,12 +4,14 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductDetails from "@/components/ProductDetails";
 import {
+  fetchStorefrontAttarOffers,
   fetchStorefrontComboOffer,
   fetchStorefrontProductBySlug,
   loadCatalogForPage,
   loadContentForPage,
 } from "@/lib/storefrontServer";
 import { mapStorefrontProduct } from "@/lib/storefrontProducts";
+import { isComboOnlyProduct } from "@/lib/collections";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +26,15 @@ const loadProduct = cache(async (slug) => {
   if (!row) {
     row = await fetchStorefrontProductBySlug(slug).catch(() => null);
   }
+  // Attar pages show the attar combo price and link to its builder.
+  const attarOffers = row && isComboOnlyProduct(row)
+    ? await fetchStorefrontAttarOffers().catch(() => [])
+    : [];
   return {
     catalog,
     content,
     comboOffer: comboOffer?.is_active ? comboOffer : null,
+    attarOffers,
     product: row ? mapStorefrontProduct(row) : null,
   };
 });
@@ -43,7 +50,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ProductPage({ params, searchParams }) {
-  const { catalog, content, comboOffer, product } = await loadProduct(params.slug);
+  const { catalog, content, comboOffer, attarOffers, product } = await loadProduct(params.slug);
   if (!product) notFound();
 
   const fromCombos = searchParams?.from === "combos" || product.showInShop === false;
@@ -55,6 +62,7 @@ export default async function ProductPage({ params, searchParams }) {
         product={product}
         initialCatalog={catalog}
         initialComboOffer={comboOffer}
+        initialAttarOffers={attarOffers}
         fromCombos={fromCombos}
       />
       <Footer />

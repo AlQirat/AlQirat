@@ -41,6 +41,9 @@ const defaultMigrations = [
   "20261124_category_redirect_url.sql",
   "20261124_collection_categories.sql",
   "20261202_custom_perfume_homepage_image.sql",
+  "20261202_attar_combo.sql",
+  "20261202_combo_hero_texts.sql",
+  "20261203_attar_size_combos.sql",
 ];
 
 function loadEnv() {

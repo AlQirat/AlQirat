@@ -10,7 +10,7 @@ import { getProductPath } from "@/lib/productCatalog";
 import { useCart } from "./CartProvider";
 import { useWishlist } from "./WishlistProvider";
 import { useStorefrontCatalog } from "./useStorefrontData";
-import { COLLECTIONS } from "@/lib/collections";
+import { COLLECTIONS, comboOnlyProductHref, isComboOnlyProduct } from "@/lib/collections";
 
 function categorySlug(value) {
   return String(value || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -576,7 +576,7 @@ export default function AllProducts({ initialCategory, initialCatalog, collectio
                     )}
                     <PriceDisplay price={p.price} compareAtPrice={p.compareAtPrice} showMrpAfterPrice className="mt-2" priceClassName="text-xl font-bold text-ink" mrpClassName="text-xs font-medium text-stone-400" />
                     <button
-                      onClick={() => { addItem(p, 1); toggle(setAdded, p.name, 1800); }}
+                      onClick={() => { if (isComboOnlyProduct(p)) { window.location.assign(comboOnlyProductHref(p)); return; } addItem(p, 1); toggle(setAdded, p.name, 1800); }}
                       className={`btn-gold-sm relative mt-2 flex w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl py-2.5 text-[12px] font-semibold transition duration-300 ${
                         isAdded
                           ? "bg-emerald-600 text-white"
@@ -589,7 +589,7 @@ export default function AllProducts({ initialCategory, initialCatalog, collectio
                         </>
                       ) : (
                         <>
-                          <ShoppingCart size={13} /> Add to Cart
+                          <ShoppingCart size={13} /> {isComboOnlyProduct(p) ? "Add to Attar Combo" : "Add to Cart"}
                         </>
                       )}
                     </button>

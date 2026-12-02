@@ -36,6 +36,7 @@ import AdminInquiries from "@/components/admin/AdminInquiries";
 import AdminSubscribers from "@/components/admin/AdminSubscribers";
 import AdminCustomPerfume from "@/components/admin/AdminCustomPerfume";
 import AdminComboOffer from "@/components/admin/AdminComboOffer";
+import AdminAttarCombo from "@/components/admin/AdminAttarCombo";
 import AdminCollection from "@/components/admin/AdminCollection";
 import { AdminContentManager, AdminDeliverySettings, AdminReviews } from "@/components/admin/AdminContent";
 
@@ -44,7 +45,7 @@ const navigation = [
   { id: "categories", label: "Categories", icon: FolderTree },
   { id: "products", label: "Products", icon: Package },
   { id: "combo-offer", label: "Combo Set Builder", icon: Gift },
-  { id: "special-edition", label: "Special Edition", icon: Sparkles },
+  { id: "special-edition", label: "Best Selling Fragrances", icon: Sparkles },
   { id: "gift-set", label: "Gift Set", icon: PackageOpen },
   { id: "attar", label: "Attar", icon: Droplets },
   { id: "orders", label: "Orders", icon: ShoppingBag },
@@ -202,14 +203,16 @@ function renderModule(active) {
   if (active === "custom-perfume") return <AdminCustomPerfume />;
   if (active === "hero-slides") return <AdminContentManager resource="hero-slides" />;
   if (active === "combo-offer") return <AdminComboOffer />;
-  if (active === "special-edition" || active === "gift-set" || active === "attar") return <AdminCollection key={active} collection={active} />;
+  // Attars are sold only as a combo: its settings (price, banner, texts) sit above the attar products.
+  if (active === "attar") return <div className="grid items-start gap-6 lg:grid-cols-2"><div className="min-w-0"><AdminAttarCombo /></div><div className="min-w-0"><AdminCollection key={active} collection={active} compact /></div></div>;
+  if (active === "special-edition" || active === "gift-set") return <AdminCollection key={active} collection={active} />;
   if (active === "announcements") return <AdminContentManager resource="announcements" />;
   if (active === "delivery") return <AdminDeliverySettings />;
   return <AdminContentManager resource="faqs" />;
 }
 
 export default function AdminPanel({ initialSection }) {
-  const [active, setActive] = useState(initialSection);
+  const [active, setActive] = useState(initialSection === "attar-combo" ? "attar" : initialSection);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const activeLabel = useMemo(() => navigation.find((item) => item.id === active)?.label || "Dashboard", [active]);
 
@@ -251,8 +254,14 @@ export default function AdminPanel({ initialSection }) {
     </aside>
   );
 
+  // This panel never scrolls itself (the sidebar and content column do). If the browser scrolls it to reveal a
+  // focused hidden element (e.g. a file input), snap it back so the layout does not shift.
+  const keepPanelInPlace = (event) => {
+    if (event.currentTarget.scrollTop || event.currentTarget.scrollLeft) event.currentTarget.scrollTo(0, 0);
+  };
+
   return (
-    <div className="min-h-screen bg-[#f7f7f6] text-ink lg:fixed lg:inset-0 lg:grid lg:h-screen lg:grid-cols-[220px_1fr] lg:overflow-hidden">
+    <div className="min-h-screen bg-[#f7f7f6] text-ink lg:fixed lg:inset-0 lg:grid lg:h-screen lg:grid-cols-[256px_1fr] lg:overflow-hidden" onScroll={keepPanelInPlace}>
       <div className="hidden h-screen lg:block">{sidebar}</div>
 
       {mobileMenuOpen && (

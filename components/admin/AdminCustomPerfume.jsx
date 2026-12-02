@@ -103,8 +103,8 @@ export default function AdminCustomPerfume() {
     finally { setSaving(false); }
   }
   async function uploadHomepageImage(event) {
-    const file = event.target.files[0];
-    event.target.value = "";
+    const input = event.target;
+    const file = input.files[0];
     if (!file) return;
     setUploading(true);
     setError("");
@@ -112,7 +112,7 @@ export default function AdminCustomPerfume() {
       const url = await uploadImage(file, "/al-qirat/signature-scent");
       await changeImage(url, "Homepage image updated.");
     } catch (failure) { setError(failure.message || "Unable to upload this image."); }
-    finally { setUploading(false); }
+    finally { setUploading(false); input.value = ""; }
   }
   return <div className="space-y-6">
     <section className="rounded-2xl border bg-white p-5 sm:p-7">
@@ -128,7 +128,7 @@ export default function AdminCustomPerfume() {
           <h3 className="text-sm font-semibold">Homepage section image</h3>
           <p className="mt-1 text-xs leading-6 text-stone-500">Shown beside “Create Your Signature Scent” on the homepage. Portrait 4:5 (e.g. 1080 × 1350 px), JPG, PNG or WebP, up to 10 MB.{!effectiveSettings.homepage_image_url && " Currently using the default image."}</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <label htmlFor="homepage-image-upload" className={`flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:border-gold hover:bg-cream ${saving || uploading ? "pointer-events-none opacity-50" : ""}`}><Upload size={15} />{uploading ? "Uploading…" : "Replace image"}<input id="homepage-image-upload" type="file" accept="image/*" onChange={uploadHomepageImage} disabled={saving || uploading} className="sr-only" /></label>
+            <label htmlFor="homepage-image-upload" className={`relative flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:border-gold hover:bg-cream ${saving || uploading ? "pointer-events-none opacity-50" : ""}`}><Upload size={15} />{uploading ? "Uploading…" : "Replace image"}<input id="homepage-image-upload" type="file" accept="image/*" onChange={uploadHomepageImage} disabled={saving || uploading} className="sr-only" /></label>
             {effectiveSettings.homepage_image_url && <button type="button" disabled={saving || uploading} onClick={() => changeImage("", "Default homepage image restored.")} className="rounded-full border px-4 py-2 text-sm font-semibold hover:border-gold disabled:opacity-50">Use default image</button>}
           </div>
         </div>

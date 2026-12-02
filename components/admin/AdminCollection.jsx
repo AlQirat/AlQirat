@@ -10,11 +10,11 @@ import { notifyStorefrontUpdate } from "@/lib/storefrontSync";
 
 function StatCard({ icon: Icon, tone, value, label }) {
   return (
-    <article className="flex items-center gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm">
+    <article className="flex min-w-0 items-center gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm">
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
         <Icon size={22} />
       </span>
-      <div>
+      <div className="min-w-0">
         <p className="text-2xl font-bold text-ink">{value}</p>
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-stone-400">{label}</p>
       </div>
@@ -24,7 +24,8 @@ function StatCard({ icon: Icon, tone, value, label }) {
 
 // Admin section for one collection (Special Edition / Gift Set). Its products are listed separately from the
 // regular shop catalog, have no categories, and are shown on their own storefront page.
-export default function AdminCollection({ collection }) {
+// `compact` is used when the page sits beside another panel (Attar): no big banner, 2-column stats.
+export default function AdminCollection({ collection, compact = false }) {
   const info = COLLECTIONS[collection];
   const [firstWords, lastWord] = useMemo(() => {
     const words = info.label.split(" ");
@@ -75,7 +76,7 @@ export default function AdminCollection({ collection }) {
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-r from-cream via-cream-dark to-sage-light p-6 shadow-sm sm:p-8">
+      {!compact && <section className="relative overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-r from-cream via-cream-dark to-sage-light p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-white/85 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-gold-dark shadow-sm">
@@ -103,10 +104,10 @@ export default function AdminCollection({ collection }) {
             <PackagePlus size={26} />
           </a>
         </div>
-      </section>
+      </section>}
 
       {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={`grid gap-4 sm:grid-cols-2 ${compact ? "" : "xl:grid-cols-4"}`}>
         <StatCard icon={Package} tone="bg-cream text-gold-dark" value={products.length} label="Total Products" />
         <StatCard icon={PackageCheck} tone="bg-emerald-50 text-emerald-600" value={inStockCount} label="In Stock" />
         <StatCard icon={PackageX} tone="bg-rose-50 text-rose-600" value={products.length - inStockCount} label="Out of Stock" />

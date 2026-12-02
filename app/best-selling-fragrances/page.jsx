@@ -6,11 +6,11 @@ import { loadCatalogForPage, loadContentForPage } from "@/lib/storefrontServer";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Special Edition | Al Qirat Perfumes",
-  description: "Exclusive, limited-run fragrances from Al Qirat Perfumes, crafted for true connoisseurs.",
+  title: "Best Selling Fragrances | Al Qirat Perfumes",
+  description: "Our most loved fragrances from Al Qirat Perfumes, chosen by our customers.",
 };
 
-export default async function SpecialEditionsPage({ searchParams }) {
+export default async function BestSellingFragrancesPage({ searchParams }) {
   // The header menu always lists the regular shop catalog; the page body lists the collection.
   const [shopCatalog, collectionCatalog, content] = await Promise.all([
     loadCatalogForPage(),

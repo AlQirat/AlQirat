@@ -27,11 +27,15 @@ function currency(value) {
   return `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
-export default function ComboOfferPage({ initialOffer }) {
+// `slug` selects the offer ("attar-combo" for attars). `preselect` ({ slug, qty }) adds one product when the page opens,
+// used by "Add to Attar Combo" buttons.
+export default function ComboOfferPage({ initialOffer, slug = "", preselect = null }) {
   const router = useRouter();
   const { addComboItem } = useCart();
-  const { data, error } = useStorefrontComboOffer({ offer: initialOffer });
+  const { data, error } = useStorefrontComboOffer({ offer: initialOffer }, slug);
   const offer = data.offer;
+  const isAttarCombo = offer?.collection === "attar";
+  const noun = isAttarCombo ? "attar" : "bottle";
 
   const [quantities, setQuantities] = useState({});
   const [targetSets, setTargetSets] = useState(1);
@@ -50,9 +54,33 @@ export default function ComboOfferPage({ initialOffer }) {
         offer?.products?.some((product) => String(product.product_id || product.id) === productId),
       ),
     );
-    setQuantities(validQuantities);
-    setTargetSets(draft.targetSets || 1);
-    const initialTotal = Object.values(validQuantities).reduce((sum, q) => sum + (Number(q) || 0), 0);
+    let nextQuantities = validQuantities;
+    const wanted = preselect?.slug
+      ? offer.products?.find((product) => product.slug === preselect.slug)
+      : null;
+    if (wanted) {
+      const wantedId = String(wanted.product_id || wanted.id);
+      const stock = Number(wanted.stock_quantity);
+      const limit = Math.min(
+        Number(offer.max_quantity_per_product) || 40,
+        Number(offer.max_quantity) || 40,
+        Number.isFinite(stock) ? stock : 0,
+      );
+      const amount = Math.min(Math.max(1, Math.floor(Number(preselect.qty)) || 1), limit);
+      if (!nextQuantities[wantedId] && amount > 0) nextQuantities = { ...nextQuantities, [wantedId]: amount };
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("add");
+        url.searchParams.delete("qty");
+        window.history.replaceState({}, "", url);
+      } catch {
+        // The URL clean-up is cosmetic.
+      }
+    }
+    setQuantities(nextQuantities);
+    const initialTotal = Object.values(nextQuantities).reduce((sum, q) => sum + (Number(q) || 0), 0);
+    const bundleForDraft = Math.max(2, Number(offer.bundle_quantity) || 4);
+    setTargetSets(Math.max(draft.targetSets || 1, Math.ceil(initialTotal / bundleForDraft) || 1));
     prevTotalRef.current = initialTotal;
     setDraftHydrated(true);
   }, [offer?.id]);
@@ -168,17 +196,18 @@ export default function ComboOfferPage({ initialOffer }) {
 
   function handleCheckout() {
     if (!isReadyForCheckout) {
-      setToast(`Please add ${remainingToGoal} more bottle${remainingToGoal === 1 ? "" : "s"} to complete your set.`);
+      setToast(`Please add ${remainingToGoal} more ${noun}${remainingToGoal === 1 ? "" : "s"} to complete your set.`);
       return;
     }
     addComboItem(offer, selections, { replace: true });
-    clearComboDraft();
-    setToast(`${totalSelected} bottles added to your bag. Redirecting to checkout...`);
+    clearComboDraft(offer.id);
+    setToast(`${totalSelected} ${noun}${totalSelected === 1 ? "" : "s"} added to your bag. Redirecting to checkout...`);
     router.push("/checkout");
   }
 
   function getProductDetailsHref(product) {
-    return `/products/${product.slug}?from=combos`;
+    // Attars have their own product page (it leads back to this builder); perfume combo items keep the combo view.
+    return isAttarCombo ? `/products/${product.slug}` : `/products/${product.slug}?from=combos`;
   }
 
   if (error) {
@@ -243,9 +272,9 @@ export default function ComboOfferPage({ initialOffer }) {
             imgClassName="h-full w-full object-cover object-bottom"
           />
         </div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-cream/85 via-cream/45 to-transparent md:bg-gradient-to-r md:from-cream/85 md:via-cream/45 md:via-45% md:to-transparent md:to-70%" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-cream/95 via-cream/70 via-55% to-transparent md:bg-gradient-to-r md:from-cream/85 md:via-cream/45 md:via-45% md:to-transparent md:to-70%" />
 
-        <div className="container-site relative z-10 flex min-h-[460px] flex-col justify-center py-12 sm:py-16 md:min-h-[480px] lg:min-h-[520px]">
+        <div className="container-site relative z-10 flex min-h-[620px] flex-col justify-start py-10 sm:min-h-[560px] sm:py-16 md:min-h-[480px] md:justify-center lg:min-h-[520px]">
           <div className="max-w-[580px]">
             <h1 className="animate-fade-up font-serif text-[clamp(34px,3.25vw,54px)] font-semibold leading-[1.08] text-ink drop-shadow-[0_2px_10px_rgba(246,244,236,0.85)]">
               {offer.title}
@@ -257,12 +286,12 @@ export default function ComboOfferPage({ initialOffer }) {
                 <span className="h-1.5 w-1.5 rotate-45 bg-gold" />
                 <span className="h-px w-24 bg-gold/70" />
               </span>
-              <p className="mt-3.5 text-[11.5px] font-medium uppercase tracking-[0.3em] text-ink/80">
-                Build Your Own Luxury Set · Any {bundleQuantity} For {currency(offer.combo_price)}
+              <p className="mt-3.5 text-[11.5px] font-semibold uppercase tracking-[0.3em] text-ink drop-shadow-[0_1px_6px_rgba(246,244,236,0.95)] md:font-medium md:text-ink/80">
+                {offer.hero_eyebrow || `Build Your Own Luxury Set · ${offer.size_label ? `${offer.size_label} · ` : ""}Any ${bundleQuantity} For ${currency(offer.combo_price)}`}
               </p>
             </div>
 
-            <p className="mt-4 max-w-[440px] animate-fade-up text-[15.5px] leading-relaxed text-ink/75 drop-shadow-[0_1px_8px_rgba(246,244,236,0.9)] [animation-delay:250ms]">
+            <p className="mt-4 max-w-[440px] animate-fade-up text-[15.5px] font-medium leading-relaxed text-ink/90 drop-shadow-[0_1px_8px_rgba(246,244,236,0.9)] [animation-delay:250ms]">
               {offer.subtitle ||
                 offer.description ||
                 `Pick any ${bundleQuantity} perfumes for just ${currency(offer.combo_price)}`}
@@ -273,7 +302,7 @@ export default function ComboOfferPage({ initialOffer }) {
               onClick={() => gridRef.current?.scrollIntoView({ behavior: "smooth" })}
               className="btn-forest relative z-20 mt-6 inline-flex animate-fade-up !px-7 [animation-delay:350ms]"
             >
-              Start Building Your Set
+              {offer.hero_button_label || "Start Building Your Set"}
             </button>
           </div>
         </div>
@@ -442,7 +471,7 @@ export default function ComboOfferPage({ initialOffer }) {
 
       {/* Al Qirat Theme Sticky Bottom Visual Slot Dock */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-white/95 shadow-[0_-14px_40px_-18px_rgba(20,40,26,0.3)] backdrop-blur-xl">
-        <div className="container-site py-3.5 sm:py-4">
+        <div className="container-site py-2.5 sm:py-4">
           {/* Status Text & Progress Counter Row */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-ink sm:text-sm">
@@ -450,7 +479,7 @@ export default function ComboOfferPage({ initialOffer }) {
                 <>
                   Add{" "}
                   <span className="font-bold text-gold-dark">{remainingToGoal}</span>{" "}
-                  more bottle{remainingToGoal === 1 ? "" : "s"} to unlock{" "}
+                  more {noun}{remainingToGoal === 1 ? "" : "s"} to unlock{" "}
                   {currentSetGoal > 1 ? `Set #${currentSetGoal} ` : ""}special price of{" "}
                   <span className="font-bold text-ink">
                     {currency(currentSetGoal * Number(offer.combo_price || 0))}
@@ -481,7 +510,7 @@ export default function ComboOfferPage({ initialOffer }) {
           </div>
 
           {/* Animated Progress Bar */}
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-cream-dark">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-cream-dark sm:mt-2 sm:h-2">
             <div
               style={{ width: `${progressPercent}%` }}
               className={`h-full rounded-full transition-all duration-500 ${
@@ -493,13 +522,13 @@ export default function ComboOfferPage({ initialOffer }) {
           </div>
 
           {/* Bottom Row: Visual Slot Boxes (+) & Checkout CTA */}
-          <div className="mt-3.5 flex items-center justify-between gap-3">
+          <div className="mt-2 flex items-center justify-between gap-3 sm:mt-3.5">
             {/* Scrollable Slot Thumbnails + Empty '+' Boxes */}
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1">
+            <div className="flex min-w-0 flex-1 items-center gap-2 no-scrollbar overflow-x-auto py-0.5 sm:gap-2.5 sm:py-1">
               {selections.map((item) => (
                 <div
                   key={item.product_id}
-                  className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border-2 border-gold bg-cream shadow-2xs sm:h-16 sm:w-16"
+                  className="group relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border-2 border-gold bg-cream shadow-2xs sm:h-16 sm:w-16 sm:rounded-2xl"
                   title={`${item.name} × ${item.quantity}`}
                 >
                   <SmartImage
@@ -531,7 +560,7 @@ export default function ComboOfferPage({ initialOffer }) {
                   type="button"
                   onClick={() => gridRef.current?.scrollIntoView({ behavior: "smooth" })}
                   aria-label={`Empty bottle slot ${index + 1}`}
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-dashed border-gold/45 bg-cream/70 text-gold-dark transition hover:border-gold hover:bg-cream sm:h-16 sm:w-16"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-gold/45 bg-cream/70 text-gold-dark transition hover:border-gold hover:bg-cream sm:h-16 sm:w-16 sm:rounded-2xl"
                 >
                   <Plus size={18} />
                 </button>
@@ -564,7 +593,7 @@ export default function ComboOfferPage({ initialOffer }) {
                 type="button"
                 onClick={handleCheckout}
                 disabled={!isReadyForCheckout}
-                className={`inline-flex h-12 items-center gap-2 rounded-full px-6 text-xs font-bold tracking-wide text-white shadow-md transition sm:h-13 sm:px-8 sm:text-sm ${
+                className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-xs font-bold tracking-wide text-white shadow-md transition sm:h-13 sm:px-8 sm:text-sm ${
                   isReadyForCheckout
                     ? "bg-forest hover:bg-ink"
                     : "cursor-not-allowed bg-forest/45 opacity-80"

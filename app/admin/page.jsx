@@ -26,6 +26,7 @@ const adminSections = new Set([
   "special-edition",
   "gift-set",
   "attar",
+  "attar-combo",
   "announcements",
   "delivery",
   "faqs",
