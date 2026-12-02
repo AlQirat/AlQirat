@@ -6,6 +6,8 @@ import Ornament from "./Ornament";
 import { useScentData } from "../useScentData";
 import { SCENT_DISCLAIMER } from "@/lib/customPerfume.mjs";
 
+const DEFAULT_IMAGE = "/images/home/signature-scent.jpg";
+
 export default function SignatureScent() {
   const { data, error } = useScentData("/api/custom-perfume/settings");
   if (error || !data?.enabled || !data.homepage_enabled) return null;
@@ -13,7 +15,7 @@ export default function SignatureScent() {
     <section aria-labelledby="signature-title" className="bg-sage-light py-16 lg:py-24">
       <div className="container-site grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <Reveal from="left">
-          <SmartImage src="/images/home/story.jpg" alt="A carefully composed Al Qirat fragrance" className="aspect-[4/3] rounded-t-[120px] rounded-b-3xl shadow-xl sm:rounded-t-[180px]" imgClassName="h-full w-full object-cover object-[100%_center]" />
+          <SmartImage src={data.homepage_image_url || DEFAULT_IMAGE} alt="Al Qirat Perfumes — Create your signature scent" className="mx-auto aspect-[4/5] w-full max-w-md rounded-t-[120px] rounded-b-3xl shadow-xl sm:rounded-t-[180px] lg:max-w-none" imgClassName="h-full w-full object-cover object-center" />
         </Reveal>
         <Reveal from="right" className="text-center lg:text-left">
           <p className="text-xs font-medium uppercase tracking-[0.35em] text-gold-dark">Made personal. Made for you.</p>

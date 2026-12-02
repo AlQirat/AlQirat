@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Upload } from "lucide-react";
 import { SCENT_STATUSES } from "@/lib/customPerfume.mjs";
 import { notifyStorefrontUpdate } from "@/lib/storefrontSync";
+import { uploadImage } from "@/lib/uploadImage";
+import SmartImage from "@/components/SmartImage";
 import { scentFetch, useScentData } from "../useScentData";
 import CatalogDialog from "./CatalogDialog";
+
+const DEFAULT_HOMEPAGE_IMAGE = "/images/home/signature-scent.jpg";
 
 const inputClass = "mt-2 w-full rounded-xl border border-stone-300 bg-white px-3 py-3 font-normal outline-none focus:border-gold";
 const money = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(value));
@@ -54,9 +59,10 @@ export default function AdminCustomPerfume() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const settings = useScentData("/api/custom-perfume/settings");
+  const settings =useScentData("/api/custom-perfume/settings");
   const [localSettings, setLocalSettings] = useState(null);
   const effectiveSettings = localSettings || settings.data;
 
@@ -72,7 +78,7 @@ export default function AdminCustomPerfume() {
     setError("");
     setMessage("");
     try {
-      await scentFetch("/api/admin/custom-perfume/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nextSettings) });
+      await scentFetch("/api/admin/custom-perfume/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: nextSettings.enabled, homepage_enabled: nextSettings.homepage_enabled }) });
       notifyStorefrontUpdate("custom-perfume");
       await settings.refresh();
       setMessage("Availability settings saved.");
@@ -82,6 +88,32 @@ export default function AdminCustomPerfume() {
     }
     finally { setSaving(false); }
   }
+  async function changeImage(url, successMessage) {
+    if (!effectiveSettings) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const saved = await scentFetch("/api/admin/custom-perfume/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: effectiveSettings.enabled, homepage_enabled: effectiveSettings.homepage_enabled, homepage_image_url: url }) });
+      setLocalSettings({ ...effectiveSettings, homepage_image_url: saved.homepage_image_url });
+      notifyStorefrontUpdate("custom-perfume");
+      await settings.refresh();
+      setMessage(successMessage);
+    } catch (failure) { setError(failure.message); }
+    finally { setSaving(false); }
+  }
+  async function uploadHomepageImage(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const url = await uploadImage(file, "/al-qirat/signature-scent");
+      await changeImage(url, "Homepage image updated.");
+    } catch (failure) { setError(failure.message || "Unable to upload this image."); }
+    finally { setUploading(false); }
+  }
   return <div className="space-y-6">
     <section className="rounded-2xl border bg-white p-5 sm:p-7">
       <h2 className="font-serif text-3xl">Custom Perfume Requests</h2>
@@ -89,6 +121,17 @@ export default function AdminCustomPerfume() {
       {effectiveSettings && <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="flex items-center gap-3 rounded-xl bg-cream p-4 text-sm font-semibold"><input type="checkbox" checked={effectiveSettings.enabled} disabled={saving} onChange={(event) => toggle("enabled", event.target.checked)} className="h-5 w-5 accent-forest" />Accept new custom perfume requests</label>
         <label className="flex items-center gap-3 rounded-xl bg-cream p-4 text-sm font-semibold"><input type="checkbox" checked={effectiveSettings.homepage_enabled} disabled={saving} onChange={(event) => toggle("homepage_enabled", event.target.checked)} className="h-5 w-5 accent-forest" />Show homepage section when enabled</label>
+      </div>}
+      {effectiveSettings && <div className="mt-5 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
+        <SmartImage src={effectiveSettings.homepage_image_url || DEFAULT_HOMEPAGE_IMAGE} alt="Current homepage section image" className="aspect-[4/5] w-28 shrink-0 rounded-t-[56px] rounded-b-xl" imgClassName="h-full w-full object-cover" />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-semibold">Homepage section image</h3>
+          <p className="mt-1 text-xs leading-6 text-stone-500">Shown beside “Create Your Signature Scent” on the homepage. Portrait 4:5 (e.g. 1080 × 1350 px), JPG, PNG or WebP, up to 10 MB.{!effectiveSettings.homepage_image_url && " Currently using the default image."}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <label htmlFor="homepage-image-upload" className={`flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:border-gold hover:bg-cream ${saving || uploading ? "pointer-events-none opacity-50" : ""}`}><Upload size={15} />{uploading ? "Uploading…" : "Replace image"}<input id="homepage-image-upload" type="file" accept="image/*" onChange={uploadHomepageImage} disabled={saving || uploading} className="sr-only" /></label>
+            {effectiveSettings.homepage_image_url && <button type="button" disabled={saving || uploading} onClick={() => changeImage("", "Default homepage image restored.")} className="rounded-full border px-4 py-2 text-sm font-semibold hover:border-gold disabled:opacity-50">Use default image</button>}
+          </div>
+        </div>
       </div>}
       <p role="status" className="mt-3 text-sm text-forest">{saving ? "Saving settings…" : message}</p>
     </section>
