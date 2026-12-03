@@ -2,21 +2,38 @@ import { FaInstagram } from "react-icons/fa";
 import Reveal from "../Reveal";
 import SmartImage from "../SmartImage";
 import Ornament from "./Ornament";
+import SocialCarousel from "./SocialCarousel";
 import { brand } from "@/lib/brand";
+import { DEFAULT_SOCIAL_TILES, mergeSocialTiles } from "@/lib/socialTiles";
 
-// Static tiles linking to the brand's Instagram profile (a live feed would need the Instagram API).
-const tiles = [
-  { src: "/images/home/social-lavish-ice.jpg", alt: "Lavish Ice extrait de parfum" },
-  { src: "/images/home/social-oud-al-qirat.jpg", alt: "Oud Al Qirat extrait de parfum" },
-  { src: "/images/home/social-sandal-royale.jpg", alt: "Sandal Royale extrait de parfum" },
-  { src: "/images/home/social-royal-oud-gift-set.jpg", alt: "Royal Oud gift set" },
-  { src: "/images/home/social-gold-attar.jpg", alt: "Royal Gold Attar" },
-  { src: "/images/home/social-signature-collection.jpg", alt: "The Al Qirat signature collection" },
-];
-
-export default function InstagramFeed() {
+// Each tile opens its Instagram post, or the brand profile if no post link is saved
+// (a live feed would need the Instagram API). Managed in Admin > Instagram Gallery.
+export default function InstagramFeed({ tiles = mergeSocialTiles() }) {
   const { instagram, instagramHandle } = brand.social;
   if (!instagram) return null;
+
+  const swipeable = tiles.length > DEFAULT_SOCIAL_TILES.length;
+  const cards = tiles.map((tile) => (
+    <a
+      key={tile.position}
+      href={tile.link || instagram}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${tile.alt} on Instagram`}
+      className="group relative block overflow-hidden rounded-xl shadow-[0_16px_34px_-24px_rgba(20,40,26,0.6)]"
+    >
+      <SmartImage
+        src={tile.src}
+        alt={tile.alt}
+        tone="from-sage to-cream"
+        className="aspect-square"
+        imgClassName="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+      />
+      <span className="absolute inset-0 flex items-center justify-center bg-ink/0 text-white opacity-0 transition duration-300 group-hover:bg-ink/45 group-hover:opacity-100">
+        <FaInstagram size={28} />
+      </span>
+    </a>
+  ));
 
   return (
     <section className="bg-cream py-16 lg:py-20">
@@ -35,30 +52,19 @@ export default function InstagramFeed() {
           </a>
         </Reveal>
 
-        <div className="mt-10 grid grid-cols-3 gap-3 lg:grid-cols-6 lg:gap-4">
-          {tiles.map((tile, index) => (
-            <Reveal key={tile.src} delay={index * 60} from="zoom">
-              <a
-                href={instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${tile.alt} on Instagram`}
-                className="group relative block overflow-hidden rounded-xl shadow-[0_16px_34px_-24px_rgba(20,40,26,0.6)]"
-              >
-                <SmartImage
-                  src={tile.src}
-                  alt={tile.alt}
-                  tone="from-sage to-cream"
-                  className="aspect-square"
-                  imgClassName="h-full w-full object-cover transition duration-700 group-hover:scale-110"
-                />
-                <span className="absolute inset-0 flex items-center justify-center bg-ink/0 text-white opacity-0 transition duration-300 group-hover:bg-ink/45 group-hover:opacity-100">
-                  <FaInstagram size={28} />
-                </span>
-              </a>
-            </Reveal>
-          ))}
-        </div>
+        {swipeable ? (
+          <Reveal className="mt-10">
+            <SocialCarousel>{cards}</SocialCarousel>
+          </Reveal>
+        ) : (
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+            {cards.map((card, index) => (
+              <Reveal key={card.key} delay={index * 60} from="zoom">
+                {card}
+              </Reveal>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

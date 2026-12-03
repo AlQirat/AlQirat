@@ -1,4 +1,5 @@
-import { loadCatalogForPage, loadContentForPage } from "@/lib/storefrontServer";
+import { loadCatalogForPage, loadContentForPage, loadNoticeBannerForPage, loadSocialTilesForPage } from "@/lib/storefrontServer";
+import NoticeBanner from "@/components/home/NoticeBanner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import HomeHero from "@/components/home/HomeHero";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 // Categories, products, hero slides and announcements all come from the database (managed in /admin).
 export default async function Home() {
-  const [catalog, content] = await Promise.all([loadCatalogForPage(), loadContentForPage()]);
+  const [catalog, content, socialTiles, noticeBanner] = await Promise.all([loadCatalogForPage(), loadContentForPage(), loadSocialTilesForPage(), loadNoticeBannerForPage()]);
 
   return (
     <div className="min-h-screen">
@@ -28,7 +29,8 @@ export default async function Home() {
         <StoryBanner />
         <FeatureStrip />
         <CtaBand />
-        <InstagramFeed />
+        <NoticeBanner banner={noticeBanner} />
+        <InstagramFeed tiles={socialTiles} />
         <Subscribe />
       </main>
       <Footer />

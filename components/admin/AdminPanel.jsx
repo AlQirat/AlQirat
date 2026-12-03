@@ -38,6 +38,8 @@ import AdminCustomPerfume from "@/components/admin/AdminCustomPerfume";
 import AdminComboOffer from "@/components/admin/AdminComboOffer";
 import AdminAttarCombo from "@/components/admin/AdminAttarCombo";
 import AdminCollection from "@/components/admin/AdminCollection";
+import AdminSocialGallery from "@/components/admin/AdminSocialGallery";
+import AdminNoticeBanner from "@/components/admin/AdminNoticeBanner";
 import { AdminContentManager, AdminDeliverySettings, AdminReviews } from "@/components/admin/AdminContent";
 
 const navigation = [
@@ -55,6 +57,8 @@ const navigation = [
   { id: "subscribers", label: "Subscribers", icon: Mail },
   { id: "custom-perfume", label: "Custom Perfumes", icon: Star },
   { id: "hero-slides", label: "Hero Slides", icon: ImageIcon },
+  { id: "social-gallery", label: "Instagram Gallery", icon: ImageIcon },
+  { id: "notice-banner", label: "Notice Banner", icon: ImageIcon },
   { id: "announcements", label: "Announcements", icon: BellRing },
   { id: "delivery", label: "Delivery Settings", icon: Truck },
   { id: "faqs", label: "Global FAQs", icon: CircleHelp },
@@ -202,6 +206,8 @@ function renderModule(active) {
   if (active === "subscribers") return <AdminSubscribers />;
   if (active === "custom-perfume") return <AdminCustomPerfume />;
   if (active === "hero-slides") return <AdminContentManager resource="hero-slides" />;
+  if (active === "social-gallery") return <AdminSocialGallery />;
+  if (active === "notice-banner") return <AdminNoticeBanner />;
   if (active === "combo-offer") return <AdminComboOffer />;
   // Attars are sold only as a combo: its settings (price, banner, texts) sit above the attar products.
   if (active === "attar") return <div className="grid items-start gap-6 lg:grid-cols-2"><div className="min-w-0"><AdminAttarCombo /></div><div className="min-w-0"><AdminCollection key={active} collection={active} compact /></div></div>;

@@ -22,6 +22,8 @@ const adminSections = new Set([
   "subscribers",
   "custom-perfume",
   "hero-slides",
+  "social-gallery",
+  "notice-banner",
   "combo-offer",
   "special-edition",
   "gift-set",

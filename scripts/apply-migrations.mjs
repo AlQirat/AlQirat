@@ -44,6 +44,10 @@ const defaultMigrations = [
   "20261202_attar_combo.sql",
   "20261202_combo_hero_texts.sql",
   "20261203_attar_size_combos.sql",
+  "20261204_best_selling_labels.sql",
+  "20261205_social_gallery_tiles.sql",
+  "20261205_home_notice_banner.sql",
+  "20261206_social_gallery_more_tiles.sql",
 ];
 
 function loadEnv() {

@@ -47,6 +47,13 @@ from `/api/admin/imagekit-auth`.
 
 Never put service-role credentials, admin passwords or real user identifiers in these SQL files.
 
+The `20261205_social_gallery_tiles` migration stores the homepage "Join the Al Qirat Family" photos
+edited at `/admin?section=social-gallery`. Empty slots show the bundled photos.
+`20261206_social_gallery_more_tiles` allows up to 24 photos (the homepage row becomes swipeable
+beyond six) and adds an optional Instagram post link per photo.
+The `20261205_home_notice_banner` migration stores the homepage scam alert banner (images and
+visibility) edited at `/admin?section=notice-banner`.
+
 ## Signature scent requests
 
 Apply `npm run db:migrate -- 20261025_custom_perfume_requests.sql` to an existing installation,
