@@ -274,12 +274,24 @@ export default function ProductDetails({
 
               {isAttar && attarProductOffers.length > 0 ? (
                 <div className="mt-7 space-y-3">
-                  {attarProductOffers.map((offer) => (
-                    <p key={offer.slug} className="text-4xl font-bold">
-                      ₹{Number(offer.combo_price).toLocaleString("en-IN")}
-                      <span className="ml-2 text-lg font-medium text-stone-500">for any {offer.bundle_quantity} attars{offer.size_label ? ` · ${offer.size_label}` : ""}</span>
-                    </p>
-                  ))}
+                  {/* Headline is this attar's own price (as on its card); the combo deal sits under it. */}
+                  {attarProductOffers.map((offer) => {
+                    const ownPrice = offer.products.find((item) => item.slug === product.slug).price;
+                    // Saving against buying a full set at this attar's price.
+                    const saving = Math.round((Number(ownPrice) * offer.bundle_quantity - Number(offer.combo_price)) * 100) / 100;
+                    return (
+                      <div key={offer.slug}>
+                        <p className="text-4xl font-bold">
+                          ₹{Number(ownPrice).toLocaleString("en-IN")}
+                          {offer.size_label && <span className="ml-2 text-lg font-medium text-stone-500">{offer.size_label}</span>}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-gold-dark">
+                          Any {offer.bundle_quantity} attars for ₹{Number(offer.combo_price).toLocaleString("en-IN")}
+                          {saving > 0 && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">You save ₹{saving.toLocaleString("en-IN")}</span>}
+                        </p>
+                      </div>
+                    );
+                  })}
                   <p className="text-sm text-stone-500">Sold only as a combo set. Mix and match any attars you like · Inclusive of all taxes</p>
                 </div>
               ) : isAttar ? (

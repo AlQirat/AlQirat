@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SmartImage from "./SmartImage";
 import PriceDisplay from "./PriceDisplay";
+import ConfettiBurst from "./ConfettiBurst";
 import { useCart } from "./CartProvider";
 import { useStorefrontComboOffer } from "./useStorefrontData";
 import {
@@ -41,6 +42,7 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
   const [targetSets, setTargetSets] = useState(1);
   const [draftHydrated, setDraftHydrated] = useState(false);
   const [toast, setToast] = useState("");
+  const [celebration, setCelebration] = useState(0); // bumps each time a set is unlocked with a saving
   const prevTotalRef = useRef(0);
   const gridRef = useRef(null);
 
@@ -55,6 +57,7 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
       ),
     );
     let nextQuantities = validQuantities;
+    let preselected = 0;
     const wanted = preselect?.slug
       ? offer.products?.find((product) => product.slug === preselect.slug)
       : null;
@@ -67,7 +70,10 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
         Number.isFinite(stock) ? stock : 0,
       );
       const amount = Math.min(Math.max(1, Math.floor(Number(preselect.qty)) || 1), limit);
-      if (!nextQuantities[wantedId] && amount > 0) nextQuantities = { ...nextQuantities, [wantedId]: amount };
+      if (!nextQuantities[wantedId] && amount > 0) {
+        nextQuantities = { ...nextQuantities, [wantedId]: amount };
+        preselected = amount;
+      }
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete("add");
@@ -81,7 +87,8 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
     const initialTotal = Object.values(nextQuantities).reduce((sum, q) => sum + (Number(q) || 0), 0);
     const bundleForDraft = Math.max(2, Number(offer.bundle_quantity) || 4);
     setTargetSets(Math.max(draft.targetSets || 1, Math.ceil(initialTotal / bundleForDraft) || 1));
-    prevTotalRef.current = initialTotal;
+    // Bottles just added from a product page count as new, so completing a set that way is celebrated too.
+    prevTotalRef.current = initialTotal - preselected;
     setDraftHydrated(true);
   }, [offer?.id]);
 
@@ -145,6 +152,7 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
     ) {
       const setsUnlocked = totalSelected / bundleQuantity;
       const saved = pricing.discount;
+      if (saved > 0) setCelebration((count) => count + 1);
       setToast(
         saved > 0
           ? `${setsUnlocked > 1 ? `${setsUnlocked} Combo Sets` : "Combo Discount"} unlocked! You saved ${currency(saved)}`
@@ -468,6 +476,8 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
           })}
         </div>
       </section>
+
+      {celebration > 0 && <ConfettiBurst key={celebration} />}
 
       {/* Al Qirat Theme Sticky Bottom Visual Slot Dock */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-white/95 shadow-[0_-14px_40px_-18px_rgba(20,40,26,0.3)] backdrop-blur-xl">
