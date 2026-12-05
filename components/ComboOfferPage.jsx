@@ -388,20 +388,13 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
                 </SmartImage>
 
                 {/* Card Content — Exact /shop Product Listing Style */}
-                <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
+                <div className="flex flex-1 flex-col justify-between p-3 sm:p-4">
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-ink">
-                        <Link href={productHref} className="transition hover:text-gold-dark">
-                          {product.name}
-                        </Link>
-                      </h2>
-                      {variantLabel && (
-                        <span className="shrink-0 rounded-md border border-gold/30 bg-cream px-2 py-0.5 text-[10px] font-bold text-gold-dark">
-                          {variantLabel}
-                        </span>
-                      )}
-                    </div>
+                    <h2 className="break-words text-[13px] font-bold leading-snug text-ink sm:text-base">
+                      <Link href={productHref} className="transition hover:text-gold-dark">
+                        {product.name}
+                      </Link>
+                    </h2>
 
                     {(product.short_description || product.description) && (
                       <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-stone-500">
@@ -409,14 +402,20 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
                       </p>
                     )}
 
-                    <PriceDisplay
-                      price={displayPrice}
-                      compareAtPrice={displayMrp}
-                      showMrpAfterPrice
-                      className="mt-2"
-                      priceClassName="text-xl font-bold text-ink"
-                      mrpClassName="text-xs font-medium text-stone-400"
-                    />
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                      <PriceDisplay
+                        price={displayPrice}
+                        compareAtPrice={displayMrp}
+                        showMrpAfterPrice
+                        priceClassName="text-xl font-bold text-ink"
+                        mrpClassName="text-xs font-medium text-stone-400"
+                      />
+                      {variantLabel && (
+                        <span className="shrink-0 rounded-md border border-gold/30 bg-cream px-2 py-0.5 text-[10px] font-bold text-gold-dark">
+                          {variantLabel}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Interactive Action Control */}
@@ -442,9 +441,9 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
                         <button
                           type="button"
                           onClick={() => changeQuantity(product, 1)}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-ink py-2.5 text-xs font-semibold text-white transition hover:bg-forest sm:text-sm"
+                          className="flex w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-ink py-2.5 text-[11px] font-semibold text-white transition hover:bg-forest sm:gap-1.5 sm:text-sm"
                         >
-                          <Plus size={15} /> Add to Combo
+                          <Plus size={13} className="shrink-0" /> Add to Combo
                         </button>
                       )
                     ) : (
