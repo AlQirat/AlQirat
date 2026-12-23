@@ -33,7 +33,7 @@ function createPayload(order, body) {
   const breadth = number(body.breadth, "Width");
   const height = number(body.height, "Height");
   const items = (order.order_items || []).map((item, index) => ({
-    name: item.product_name,
+    name: item.variant_label ? `${item.product_name} (${item.variant_label})` : item.product_name,
     sku: item.product_id || `${order.order_number}-${index + 1}`,
     units: Number(item.quantity),
     selling_price: Number(item.unit_price),
@@ -87,7 +87,7 @@ export async function POST(request, { params }) {
     supabase = createAdminCatalogClient();
     const { data: orderData, error: orderError } = await supabase
       .from("orders")
-      .select("id,order_number,customer_email,shipping_address,payment_method,payment_status,subtotal,shipping_amount,total,created_at,status,shiprocket_order_id,shiprocket_shipment_id,shiprocket_awb,customers(full_name,email,phone),order_items(id,product_id,product_name,unit_price,quantity)")
+      .select("id,order_number,customer_email,shipping_address,payment_method,payment_status,subtotal,shipping_amount,total,created_at,status,shiprocket_order_id,shiprocket_shipment_id,shiprocket_awb,customers(full_name,email,phone),order_items(id,product_id,product_name,variant_label,unit_price,quantity)")
       .eq("id", params.id)
       .maybeSingle();
     if (orderError) throw new Error(orderError.message);

@@ -32,11 +32,13 @@ function currency(value) {
 // used by "Add to Attar Combo" buttons.
 export default function ComboOfferPage({ initialOffer, slug = "", preselect = null }) {
   const router = useRouter();
-  const { addComboItem } = useCart();
+  const { items: cartItems, loaded: cartLoaded, addComboItem } = useCart();
   const { data, error } = useStorefrontComboOffer({ offer: initialOffer }, slug);
   const offer = data.offer;
   const isAttarCombo = offer?.collection === "attar";
   const noun = isAttarCombo ? "attar" : "bottle";
+  // Attars can be checked out one at a time (own price); complete sets get the combo price.
+  const allowSingles = isAttarCombo && !offer.require_full_sets && Number(offer.min_quantity) <= 1;
 
   const [quantities, setQuantities] = useState({});
   const [targetSets, setTargetSets] = useState(1);
@@ -48,10 +50,19 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
 
   // Hydrate saved combo slot selections from localStorage so visiting a Product Details Page never loses selected bottles
   useEffect(() => {
-    if (!offer?.id) return;
+    if (!offer?.id || !cartLoaded) return;
     const draft = readComboDraft(offer.id);
+    const savedQuantities = { ...(draft.quantities || {}) };
+    // Checkout replaces this offer's cart line, so start from the attars already in the cart instead of losing them.
+    if (isAttarCombo) {
+      const cartLine = cartItems.find((item) => item.kind === "combo" && item.offerId === offer.id);
+      (cartLine?.selections || []).forEach((selection) => {
+        const id = String(selection.product_id);
+        savedQuantities[id] = Math.max(Number(savedQuantities[id]) || 0, Number(selection.quantity) || 0);
+      });
+    }
     const validQuantities = Object.fromEntries(
-      Object.entries(draft.quantities || {}).filter(([productId, qty]) =>
+      Object.entries(savedQuantities).filter(([productId, qty]) =>
         Number(qty) > 0 &&
         offer?.products?.some((product) => String(product.product_id || product.id) === productId),
       ),
@@ -90,7 +101,7 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
     // Bottles just added from a product page count as new, so completing a set that way is celebrated too.
     prevTotalRef.current = initialTotal - preselected;
     setDraftHydrated(true);
-  }, [offer?.id]);
+  }, [offer?.id, cartLoaded]);
 
   // Keep quantities filtered if eligible products change
   useEffect(() => {
@@ -136,7 +147,9 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
   const remainingToGoal = Math.max(0, currentTargetBottles - totalSelected);
   const completedSets = Math.floor(totalSelected / bundleQuantity);
   const isCurrentGoalComplete = totalSelected > 0 && totalSelected === currentTargetBottles;
-  const isReadyForCheckout = totalSelected >= bundleQuantity && totalSelected % bundleQuantity === 0;
+  const isReadyForCheckout = allowSingles
+    ? totalSelected >= 1
+    : totalSelected >= bundleQuantity && totalSelected % bundleQuantity === 0;
   const progressPercent = Math.min(100, Math.round((totalSelected / currentTargetBottles) * 100));
 
   useEffect(() => {
@@ -443,7 +456,7 @@ export default function ComboOfferPage({ initialOffer, slug = "", preselect = nu
                           onClick={() => changeQuantity(product, 1)}
                           className="flex w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-ink py-2.5 text-[11px] font-semibold text-white transition hover:bg-forest sm:gap-1.5 sm:text-sm"
                         >
-                          <Plus size={13} className="shrink-0" /> Add to Combo
+                          <Plus size={13} className="shrink-0" /> {allowSingles ? "Add" : "Add to Combo"}
                         </button>
                       )
                     ) : (

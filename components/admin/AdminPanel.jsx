@@ -209,7 +209,7 @@ function renderModule(active) {
   if (active === "social-gallery") return <AdminSocialGallery />;
   if (active === "notice-banner") return <AdminNoticeBanner />;
   if (active === "combo-offer") return <AdminComboOffer />;
-  // Attars are sold only as a combo: its settings (price, banner, texts) sit above the attar products.
+  // Attars are sold singly or as a combo: the combo settings (price, banner, texts) sit above the attar products.
   if (active === "attar") return <div className="grid items-start gap-6 lg:grid-cols-2"><div className="min-w-0"><AdminAttarCombo /></div><div className="min-w-0"><AdminCollection key={active} collection={active} compact /></div></div>;
   if (active === "special-edition" || active === "gift-set") return <AdminCollection key={active} collection={active} />;
   if (active === "announcements") return <AdminContentManager resource="announcements" />;

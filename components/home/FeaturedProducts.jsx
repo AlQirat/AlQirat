@@ -6,6 +6,7 @@ import Reveal from "../Reveal";
 import SmartImage from "../SmartImage";
 import Ornament from "./Ornament";
 import { getProductPath } from "@/lib/productCatalog";
+import { comboOnlyProductHref } from "@/lib/collections";
 import { useCart } from "../CartProvider";
 import { useWishlist } from "../WishlistProvider";
 import { useStorefrontCatalog } from "../useStorefrontData";
@@ -37,9 +38,12 @@ export default function FeaturedProducts({ initialCatalog }) {
   if (!shown.length) return null;
 
   const add = (product) => {
-    addItem(product, 1);
-    setJustAdded(product.name);
-    setTimeout(() => setJustAdded((current) => (current === product.name ? "" : current)), 1600);
+    if (!addItem(product, 1)) {
+      window.location.assign(comboOnlyProductHref(product));
+      return;
+    }
+    setJustAdded(product.slug);
+    setTimeout(() => setJustAdded((current) => (current === product.slug ? "" : current)), 1600);
   };
 
   return (
@@ -60,7 +64,7 @@ export default function FeaturedProducts({ initialCatalog }) {
         <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
           {shown.map((product, index) => {
             const liked = isWishlisted(product);
-            const added = justAdded === product.name;
+            const added = justAdded === product.slug;
             return (
               <Reveal key={product.id || product.slug || product.name} delay={index * 70}>
                 <article className="group h-full overflow-hidden rounded-2xl bg-white shadow-[0_14px_36px_-26px_rgba(20,40,26,0.55)] ring-1 ring-black/[0.04] transition duration-500 hover:-translate-y-1.5">

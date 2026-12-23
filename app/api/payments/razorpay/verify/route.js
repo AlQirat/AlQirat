@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminCatalogClient } from "@/lib/adminCatalog";
 import { getRazorpayConfig, razorpayRequest, verifyRazorpaySignature } from "@/lib/razorpay";
 
 export const runtime = "nodejs";
@@ -41,7 +42,8 @@ export async function POST(request) {
       return NextResponse.json({ error: "Payment is not captured yet. We will update the order when Razorpay confirms it." }, { status: 202 });
     }
 
-    const { data: confirmed, error: confirmError } = await supabase.rpc("mark_razorpay_payment", {
+    // Only the server may mark an order paid, and only after the checks above (own order, signature, amount, captured).
+    const { data: confirmed, error: confirmError } = await createAdminCatalogClient().rpc("mark_razorpay_payment", {
       p_razorpay_order_id: order.razorpay_order_id,
       p_payment_id: paymentId,
     });

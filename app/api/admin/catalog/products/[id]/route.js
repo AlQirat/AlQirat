@@ -68,7 +68,7 @@ export async function PATCH(request, { params }) {
   try {
     const supabase = createAdminCatalogClient();
     const payload = buildPayload(await request.json());
-    payload.slug = await resolveProductSlug(supabase, { name: payload.name, categoryId: payload.category_id, excludeId: params.id, collection: payload.collection });
+    payload.slug = await resolveProductSlug(supabase, { name: payload.name, categoryId: payload.category_id, excludeId: params.id, collection: payload.collection, variants: payload.variants });
     const { data, error } = await supabase.from("products").update(payload).eq("id", params.id).select().single();
     if (error) return NextResponse.json({ error: formatProductDbError(error) }, { status: 400 });
     return NextResponse.json({ product: data });

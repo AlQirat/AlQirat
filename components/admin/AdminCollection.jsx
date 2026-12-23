@@ -169,7 +169,7 @@ export default function AdminCollection({ collection, compact = false }) {
                 const rate = Number(product.price);
                 const mrp = Number(product.compare_at_price);
                 const discount = mrp > rate ? Math.round(((mrp - rate) / mrp) * 100) : 0;
-                const variantCount = Array.isArray(product.variants) ? product.variants.length : 0;
+                const sizeNames = (Array.isArray(product.variants) ? product.variants : []).map((variant) => variant?.size).filter(Boolean).join(", ");
                 return (
                   <article key={product.id} className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm transition hover:border-gold/60">
                     <div className="flex min-w-0 items-center gap-3.5">
@@ -180,7 +180,7 @@ export default function AdminCollection({ collection, compact = false }) {
                           <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${product.is_active ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500"}`}>
                             {product.is_active ? "Active" : "Hidden"}
                           </span>
-                          {variantCount > 0 && <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">{variantCount} {variantCount === 1 ? "size" : "sizes"}</span>}
+                          {sizeNames && <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">{sizeNames}</span>}
                           {product.badge && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-gold-dark">{product.badge}</span>}
                         </div>
 

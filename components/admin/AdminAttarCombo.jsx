@@ -95,7 +95,7 @@ function OfferCard({ offer, attars, onChange, onError, onMessage }) {
     <div className="flex flex-wrap items-start justify-between gap-3 sm:col-span-2">
       <div className="min-w-0">
         <h3 className="text-lg font-bold">{form.size_label || "All sizes"} combo</h3>
-        <p className="mt-0.5 text-xs text-stone-500">Customers see “Any {bundle || "?"} attars{form.size_label ? ` in ${form.size_label}` : ""} for ₹{price.toLocaleString("en-IN")}” · {eligible.length} attar{eligible.length === 1 ? "" : "s"} can be chosen · sold in sets of {bundle || "?"} only</p>
+        <p className="mt-0.5 text-xs text-stone-500">Customers see “Any {bundle || "?"} attars{form.size_label ? ` in ${form.size_label}` : ""} for ₹{price.toLocaleString("en-IN")}” · {eligible.length} attar{eligible.length === 1 ? "" : "s"} can be chosen · fewer than {bundle || "?"} sell at each attar's own price</p>
       </div>
       <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${offer.is_active ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500"}`}>{offer.is_active ? "Live" : "Off"}</span>
     </div>
@@ -160,7 +160,7 @@ export default function AdminAttarCombo() {
     <div className="border-b px-5 py-5 sm:px-7">
       <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-dark">Attars</p>
       <h2 className="mt-1 text-2xl font-bold">Attar Combos</h2>
-      <p className="mt-1 text-sm text-stone-500">Attars are sold only as combos, one combo per bottle size (for example <strong>6ml × 3</strong> and <strong>12ml × 3</strong>), each with its own price. Customers choose on <a href="/attars" target="_blank" rel="noreferrer" className="font-semibold text-gold-dark underline underline-offset-4">/attars</a>. An attar appears in a size's combo when it has that size option with a price and stock.</p>
+      <p className="mt-1 text-sm text-stone-500">Customers can buy a single attar at its own price (set on the product), and get the combo price on every complete set. There is one combo per bottle size (for example <strong>6ml × 3</strong> and <strong>12ml × 3</strong>). Customers choose on <a href="/attars" target="_blank" rel="noreferrer" className="font-semibold text-gold-dark underline underline-offset-4">/attars</a>. An attar appears in a size's combo when it has that size option with a price and stock.</p>
     </div>
     <div className="space-y-5 p-5 sm:p-7">
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

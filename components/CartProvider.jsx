@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createProductSlug } from "@/lib/productCatalog";
-import { calculateComboPricing, mergeComboSelections } from "@/lib/comboPricing";
+import { calculateComboPricing, clearComboDraft, mergeComboSelections } from "@/lib/comboPricing";
 import { ATTAR_COMBO_PATH, isComboOnlyProduct } from "@/lib/collections";
 import { useStorefrontAttarOffers, useStorefrontCatalog, useStorefrontComboOffer } from "./useStorefrontData";
 
@@ -28,22 +28,33 @@ function normalizeCartItem(product, quantity) {
 function normalizeComboCartItem(offer, selections) {
   const pricing = calculateComboPricing(offer, selections);
   const bundleQuantity = Math.max(1, Number(offer.bundle_quantity) || 1);
+  const isAttar = offer.collection === "attar";
+  // One or two attars are a normal purchase, so the line is not shown as a combo until a set is complete.
+  const isSingles = isAttar && pricing.bundleCount === 0;
+  const remainder = pricing.totalQuantity % bundleQuantity;
+  const cheapestUnit = Math.min(...pricing.lines.map((line) => line.unit_price));
+  const comboPrice = Number(offer.combo_price) || 0;
   return {
     kind: "combo",
     slug: `combo-${offer.id}`,
     offerId: offer.id,
     offerSlug: offer.slug,
-    // Where the customer edits this combo, and whether only complete sets can be ordered (attars: 3, 6, 9...).
-    editHref: offer.collection === "attar"
+    // Where the customer edits this combo, and whether only complete sets can be ordered .
+    editHref: isAttar
       ? `${ATTAR_COMBO_PATH}${offer.size_label ? `?size=${encodeURIComponent(offer.size_label)}` : ""}`
       : "/combos",
     sizeLabel: offer.size_label || "",
     bundleQuantity,
-    incompleteBy: offer.require_full_sets && pricing.totalQuantity % bundleQuantity !== 0
-      ? bundleQuantity - (pricing.totalQuantity % bundleQuantity)
+    incompleteBy: offer.require_full_sets && remainder !== 0 ? bundleQuantity - remainder : 0,
+    isAttar,
+    comboPrice,
+    savings: pricing.discount,
+    // How many more attars bring the next set to the combo price (0 when there is nothing to gain).
+    nextSetIn: isAttar && !offer.require_full_sets && remainder !== 0 && comboPrice < cheapestUnit * bundleQuantity
+      ? bundleQuantity - remainder
       : 0,
-    name: offer.name || offer.title,
-    src: offer.banner_image_url,
+    name: isSingles ? "Attars" : offer.name || offer.title,
+    src: isSingles ? pricing.lines[0]?.image_url || pricing.lines[0]?.src || offer.banner_image_url : offer.banner_image_url,
     quantity: 1,
     totalQuantity: pricing.totalQuantity,
     price: pricing.total,
@@ -61,6 +72,12 @@ function normalizeComboCartItem(offer, selections) {
 
 export function getCartLineTotal(item) {
   return item.kind === "combo" ? Number(item.price) : Number(item.price) * Number(item.quantity);
+}
+
+// The attar builder starts from its draft plus the cart. A change made in the cart is the customer's latest
+// choice, so the older draft is dropped; otherwise it would bring removed attars back.
+function dropAttarDraft(item) {
+  if (item?.isAttar) clearComboDraft(item.offerId);
 }
 
 function persistCart(items) {
@@ -113,7 +130,7 @@ export function CartProvider({ children }) {
 
         // A temporary catalog/API mismatch must never erase a customer's cart.
         if (!product) return item;
-        // Attars can only be bought through the attar combo; drop any single attar saved in an old cart.
+        // Attars live in their size's combo line; drop any attar saved as a regular item in an old cart.
         if (isComboOnlyProduct(product)) return null;
 
         const variant = item.variant
@@ -142,9 +159,45 @@ export function CartProvider({ children }) {
     }
   }, [catalogProducts, findOffer, loaded]);
 
-  const addItem = useCallback((product, quantity = 1) => {
-    // Attars are combo-only: callers send the customer to the attar combo instead.
-    if (isComboOnlyProduct(product)) return;
+  // Adds an attar to the combo line of its size, so the third one brings the set price automatically.
+  // Returns false when it cannot be added here (offer off or still loading, sold out, or limit reached).
+  const addAttar = useCallback((product, quantity, offerSlug) => {
+    const matches = (attarData.offers || []).filter((offer) => offer.products?.some((item) => item.slug === product.slug));
+    const listedSize = String(product.variants?.[0]?.size || "").trim().toLowerCase();
+    const offer = matches.find((candidate) => candidate.slug === offerSlug)
+      || matches.find((candidate) => String(candidate.size_label || "").trim().toLowerCase() === listedSize)
+      || matches[0];
+    if (!offer || offer.require_full_sets) return false;
+
+    const item = offer.products.find((candidate) => candidate.slug === product.slug);
+    const productId = String(item.product_id || item.id);
+    const currentItems = itemsRef.current;
+    const existing = currentItems.find((candidate) => candidate.kind === "combo" && candidate.offerId === offer.id);
+    const selections = existing?.selections || [];
+    const already = Number(selections.find((selection) => String(selection.product_id) === productId)?.quantity || 0);
+    const total = selections.reduce((sum, selection) => sum + (Number(selection.quantity) || 0), 0);
+    const maxTotal = Math.max(1, Number(offer.max_quantity) || 1);
+    const room = Math.min(
+      (Number(item.stock_quantity) || 0) - already,
+      (offer.allow_same_product === false ? 1 : Number(offer.max_quantity_per_product) || maxTotal) - already,
+      maxTotal - total,
+    );
+    const wanted = Math.max(1, Math.floor(Number(quantity)) || 1);
+    if (room < wanted) return false;
+
+    const nextLine = normalizeComboCartItem(offer, mergeComboSelections(selections, [{ ...item, product_id: productId, quantity: wanted }]));
+    const nextItems = existing
+      ? currentItems.map((candidate) => (candidate.slug === existing.slug ? nextLine : candidate))
+      : [...currentItems, nextLine];
+    itemsRef.current = nextItems;
+    persistCart(nextItems);
+    setItems(nextItems);
+    return true;
+  }, [attarData.offers]);
+
+  // Returns true when the product is in the cart. For attars, options.offerSlug picks the size.
+  const addItem = useCallback((product, quantity = 1, options = {}) => {
+    if (isComboOnlyProduct(product)) return addAttar(product, quantity, options.offerSlug);
     const nextItem = normalizeCartItem(product, quantity);
     const currentItems = itemsRef.current;
     const existing = currentItems.find((item) => item.slug === nextItem.slug);
@@ -156,7 +209,8 @@ export function CartProvider({ children }) {
     itemsRef.current = nextItems;
     persistCart(nextItems);
     setItems(nextItems);
-  }, []);
+    return true;
+  }, [addAttar]);
 
   const addComboItem = useCallback((offer, selections, options = {}) => {
     const currentItems = itemsRef.current;
@@ -183,6 +237,7 @@ export function CartProvider({ children }) {
     const offer = item ? findOffer(item.offerId) : null;
     const product = offer?.products?.find((candidate) => String(candidate.product_id || candidate.id) === String(productId));
     if (!offer || !item || !product) return;
+    dropAttarDraft(item);
 
     const currentSelection = item.selections.find((selection) => String(selection.product_id) === String(productId));
     const currentQuantity = Number(currentSelection?.quantity || 0);
@@ -218,6 +273,7 @@ export function CartProvider({ children }) {
   }, []);
 
   const removeItem = useCallback((slug) => {
+    dropAttarDraft(itemsRef.current.find((item) => item.slug === slug));
     const nextItems = itemsRef.current.filter((item) => item.slug !== slug);
     itemsRef.current = nextItems;
     persistCart(nextItems);
@@ -225,6 +281,7 @@ export function CartProvider({ children }) {
   }, []);
 
   const clearCart = useCallback(() => {
+    itemsRef.current.forEach(dropAttarDraft);
     itemsRef.current = [];
     persistCart([]);
     setItems([]);
@@ -232,8 +289,8 @@ export function CartProvider({ children }) {
   const itemCount = items.reduce((total, item) => total + (item.kind === "combo" ? item.totalQuantity : item.quantity), 0);
   const subtotal = items.reduce((total, item) => total + getCartLineTotal(item), 0);
   const value = useMemo(
-    () => ({ items, itemCount, subtotal, catalogProducts, catalogError, addItem, addComboItem, updateComboSelection, updateQuantity, removeItem, clearCart }),
-    [items, itemCount, subtotal, catalogProducts, catalogError, addItem, addComboItem, updateComboSelection, updateQuantity, removeItem, clearCart],
+    () => ({ items, loaded, itemCount, subtotal, catalogProducts, catalogError, addItem, addComboItem, updateComboSelection, updateQuantity, removeItem, clearCart }),
+    [items, loaded, itemCount, subtotal, catalogProducts, catalogError, addItem, addComboItem, updateComboSelection, updateQuantity, removeItem, clearCart],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

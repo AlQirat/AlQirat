@@ -80,7 +80,7 @@ export default function ProductDetails({
   const attarOffers = attarData?.offers?.length ? attarData.offers : initialAttarOffers;
 
   const product = liveProducts.find((item) => item.slug === initialProduct.slug) || initialProduct;
-  // Attars are never sold singly: this page sends the customer to the attar combo builder.
+  // Attars are priced through the combo of their size: singles at their own price, complete sets at the combo price.
   const isAttar = isComboOnlyProduct(product);
   // The attar combos (one per size) this attar can be chosen in.
   const attarProductOffers = isAttar ? attarOffers.filter((offer) => offer.products?.some((item) => item.slug === product.slug)) : [];
@@ -114,8 +114,13 @@ export default function ProductDetails({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState(null);
+  const [selectedAttarSlug, setSelectedAttarSlug] = useState("");
+  const attarOffer = attarProductOffers.find((offer) => offer.slug === selectedAttarSlug) || attarProductOffers[0] || null;
+  const attarItem = attarOffer?.products.find((item) => item.slug === product.slug) || null;
+  const attarSoldOut = Boolean(attarItem) && Number(attarItem.stock_quantity) <= 0;
+  const attarBuilderHref = `${comboOnlyProductHref(product, quantity)}${attarOffer?.size_label ? `&size=${encodeURIComponent(attarOffer.size_label)}` : ""}`;
 
-  // Attars are sold as one standard bottle inside the combo, so size options are not offered for them.
+  // An attar's sizes are its combos, so the regular size options are not used for it.
   const variants = !isComboMode && !isAttar ? product.variants || [] : [];
   const hasVariants = variants.length > 0;
   const comboUnitPrice = Number(comboOffer?.default_unit_price ?? product.price ?? 180);
@@ -131,14 +136,20 @@ export default function ProductDetails({
 
   const addToCart = () => {
     const item = hasVariants && selectedVariant ? { ...product, price: selectedVariant.price, variant: selectedVariant } : product;
-    addItem(item, quantity);
+    if (!addItem(item, quantity, { offerSlug: attarOffer?.slug })) {
+      window.location.assign(attarBuilderHref);
+      return;
+    }
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1800);
   };
 
   const buyNow = () => {
     const item = hasVariants && selectedVariant ? { ...product, price: selectedVariant.price, variant: selectedVariant } : product;
-    addItem(item, quantity);
+    if (!addItem(item, quantity, { offerSlug: attarOffer?.slug })) {
+      window.location.assign(attarBuilderHref);
+      return;
+    }
     window.setTimeout(() => window.location.assign("/checkout"), 100);
   };
 
@@ -279,8 +290,18 @@ export default function ProductDetails({
                     const ownPrice = offer.products.find((item) => item.slug === product.slug).price;
                     // Saving against buying a full set at this attar's price.
                     const saving = Math.round((Number(ownPrice) * offer.bundle_quantity - Number(offer.combo_price)) * 100) / 100;
+                    const chosen = offer.slug === attarOffer.slug;
+                    const Box = attarProductOffers.length > 1 ? "button" : "div";
                     return (
-                      <div key={offer.slug}>
+                      <Box
+                        key={offer.slug}
+                        {...(attarProductOffers.length > 1 && {
+                          type: "button",
+                          onClick: () => setSelectedAttarSlug(offer.slug),
+                          "aria-pressed": chosen,
+                          className: `block w-full rounded-2xl border p-4 text-left transition ${chosen ? "border-gold bg-white shadow-sm" : "border-stone-200 hover:border-gold"}`,
+                        })}
+                      >
                         <p className="text-4xl font-bold">
                           ₹{Number(ownPrice).toLocaleString("en-IN")}
                           {offer.size_label && <span className="ml-2 text-lg font-medium text-stone-500">{offer.size_label}</span>}
@@ -289,10 +310,10 @@ export default function ProductDetails({
                           Any {offer.bundle_quantity} attars for ₹{Number(offer.combo_price).toLocaleString("en-IN")}
                           {saving > 0 && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">You save ₹{saving.toLocaleString("en-IN")}</span>}
                         </p>
-                      </div>
+                      </Box>
                     );
                   })}
-                  <p className="text-sm text-stone-500">Sold only as a combo set. Mix and match any attars you like · Inclusive of all taxes</p>
+                  <p className="text-sm text-stone-500">{attarOffer.require_full_sets ? "Sold only as a combo set. Mix and match any attars you like" : "Buy one, or mix and match a set for the combo price"} · Inclusive of all taxes</p>
                 </div>
               ) : isAttar ? (
                 <p className="mt-7 text-sm font-semibold text-stone-500">This attar is part of our attar combos and is not available right now.</p>
@@ -329,9 +350,13 @@ export default function ProductDetails({
                   </button>
                 </div>
 
-                {isAttar ? (
+                {isAttar && attarSoldOut ? (
+                  <button type="button" disabled className="col-span-2 h-[52px] w-full cursor-not-allowed rounded-full bg-stone-200 px-7 text-sm font-semibold text-stone-500">
+                    Sold Out
+                  </button>
+                ) : isAttar && (!attarOffer || attarOffer.require_full_sets) ? (
                   <a
-                    href={comboOnlyProductHref(product, quantity)}
+                    href={attarBuilderHref}
                     className="col-span-2 flex h-[52px] min-h-[52px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-white transition duration-300 hover:bg-forest sm:col-span-2"
                   >
                     <Gift size={18} /> Add to Attar Combo
@@ -383,6 +408,15 @@ export default function ProductDetails({
                   </>
                 )}
               </div>
+
+              {isAttar && attarOffer && !attarOffer.require_full_sets && (
+                <a
+                  href={`/attars${attarOffer.size_label ? `?size=${encodeURIComponent(attarOffer.size_label)}` : ""}`}
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gold-dark underline decoration-gold/50 underline-offset-4 hover:text-ink"
+                >
+                  <Gift size={16} /> Pick any {attarOffer.bundle_quantity} attars for ₹{Number(attarOffer.combo_price).toLocaleString("en-IN")}
+                </a>
+              )}
 
               <div className="mt-8 grid grid-cols-2 gap-3">
                 {serviceItems.map(({ icon: Icon, title, text }) => (

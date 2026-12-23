@@ -6,11 +6,11 @@ import { fetchStorefrontAttarOffers, loadCatalogForPage, loadContentForPage } fr
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Attar Combo | Al Qirat Perfumes",
-  description: "Traditional concentrated attars from Al Qirat Perfumes. Pick any attars of your choice at one special combo price.",
+  title: "Attars | Al Qirat Perfumes",
+  description: "Traditional concentrated attars from Al Qirat Perfumes. Buy a single attar, or pick a set of your choice at one special combo price.",
 };
 
-// Attars are sold only as combo sets, one combo per bottle size (price, set size and visibility are managed in Admin > Attar).
+// Attars are sold singly or as sets, with one combo per bottle size (price, set size and visibility are managed in Admin > Attar).
 export default async function AttarsPage({ searchParams }) {
   const [shopCatalog, content, offers] = await Promise.all([
     loadCatalogForPage(),

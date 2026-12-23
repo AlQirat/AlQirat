@@ -81,7 +81,7 @@ export async function POST(request) {
   try {
     const payload = productPayload(await request.json());
     const supabase = createAdminCatalogClient();
-    payload.slug = await resolveProductSlug(supabase, { name: payload.name, categoryId: payload.category_id, collection: payload.collection });
+    payload.slug = await resolveProductSlug(supabase, { name: payload.name, categoryId: payload.category_id, collection: payload.collection, variants: payload.variants });
     const { data, error } = await supabase.from("products").insert(payload).select().single();
     if (error) return NextResponse.json({ error: formatProductDbError(error) }, { status: 400 });
     return NextResponse.json({ product: data }, { status: 201 });

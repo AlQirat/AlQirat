@@ -212,7 +212,7 @@ export default function CustomerCheckout({ user, customer, address }) {
               {items.map((item) => item.kind === "combo" ? (
                 <div key={item.slug} className="flex gap-3 border-b border-stone-100 pb-4">
                   <SmartImage src={item.src} alt={item.name} className="h-20 w-20 shrink-0 rounded-xl" imgClassName="h-full w-full object-cover" />
-                  <div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="truncate font-semibold">{item.name}</p><p className="font-semibold">₹{item.price}</p></div><p className="mt-1 text-sm text-gold-dark">{item.totalQuantity} perfumes · {item.selections.map((selection) => `${selection.name} × ${selection.quantity}`).join(" · ")}</p><button type="button" onClick={() => removeItem(item.slug)} className="mt-2 text-xs font-semibold text-stone-400 hover:text-red-600">Remove combo</button></div>
+                  <div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="truncate font-semibold">{item.name}</p><p className="font-semibold">₹{item.price}</p></div><p className="mt-1 text-sm text-gold-dark">{item.totalQuantity} {item.isAttar ? `${item.totalQuantity === 1 ? "attar" : "attars"}${item.sizeLabel ? ` (${item.sizeLabel})` : ""}` : "perfumes"} · {item.selections.map((selection) => `${selection.name} × ${selection.quantity}`).join(" · ")}</p><button type="button" onClick={() => removeItem(item.slug)} className="mt-2 text-xs font-semibold text-stone-400 hover:text-red-600">{item.isAttar ? "Remove" : "Remove combo"}</button></div>
                 </div>
               ) : (
                 <div key={item.slug} className="flex gap-3 border-b border-stone-100 pb-4">

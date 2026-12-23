@@ -48,6 +48,8 @@ const defaultMigrations = [
   "20261205_social_gallery_tiles.sql",
   "20261205_home_notice_banner.sql",
   "20261206_social_gallery_more_tiles.sql",
+  "20261223_attar_single_purchase.sql",
+  "20261223_razorpay_refresh_changed_cart.sql",
 ];
 
 function loadEnv() {

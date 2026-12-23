@@ -9,6 +9,8 @@
     "test:custom-perfume": "node --test scripts/test-custom-perfume.mjs",
     "test:custom-perfume:db": "node scripts/test-custom-perfume-db.mjs",
     "test:custom-perfume:e2e": "playwright test tests/custom-perfume.spec.mjs",
+    "test:attar:db": "node scripts/test-attar-pricing-db.mjs",
+    "test:razorpay:db": "node scripts/test-razorpay-order-db.mjs",
     "db:migrate": "node scripts/apply-migrations.mjs",
     "db:seed": "node scripts/seed-catalog.mjs",
     "db:seed-new-products": "node scripts/seed-new-products.mjs",
